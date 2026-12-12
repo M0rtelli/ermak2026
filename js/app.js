@@ -19,10 +19,10 @@
         startButton: "Войти в музей",
 
         certificate: {
-            promocodeLabel: "Промокод",
-            promocode: "poka chto netu",
+            promocodeLabel: "Сертификат",
+            promocode: "ENKVQDKHPZJ",
             message: "Вот и всё! С днём рождения, чувачок.",
-            shopUrl: "https://example.com",
+            shopUrl: "https://21vek.by",
             shopButton: "Перейти в магазин"
         },
 
@@ -46,7 +46,7 @@
                     {
                         question: "Что здесь изображено / что скрывается за стикером?",
                         image: 'img/riddle-1-before.jpg',        // изначальное фото — в вопросе
-                        answers: ['черный зуб'],
+                        answers: ['черный зуб', 'маршмэллоу', 'маршмэлло', 'маршмэло', 'маршмэлоу'],
                         successImage: 'img/riddle-1-after.jpg',  // новое фото — на экране успеха
                         successImageCaption: 'А вот что было дальше.', // опционально
                         successText: 'Точно!'       // опционально
@@ -56,6 +56,14 @@
                         image: 'img/riddle-2-before.jpg',        // изначальное фото — в вопросе
                         answers: ['перегоняем сценника', "перегоняем авто", "перепарковываем сценник", "перегоняем сценик", "перепарковываем сценик", "прячем машину", "прячем сценник", "перегоняем федора"],
                         successImage: 'img/riddle-2-before.jpg',  // новое фото — на экране успеха
+
+                        successVideo: 'video/riddle-2-after.mp4',
+
+                        // Необязательно:
+                        successVideoAutoplay: true,   // по умолчанию true
+                        successVideoLoop: false,      // по умолчанию false
+                        successVideoMuted: true,      // по умолчанию true — иначе iOS не запустит автоплей
+
                         successImageCaption: 'А вот что было дальше.', // опционально
                         successText: 'Точно! Перегоняем Фёдора :)'       // опционально
                     },
@@ -63,15 +71,27 @@
                         question: "Что мы пытаемся сделать на этом кадре?",
                         image: 'img/riddle-3-before.jpg',        // изначальное фото — в вопросе
                         answers: ['растопить баню'],
-                        successImage: 'img/riddle-3-before.jpg',  // новое фото — на экране успеха
+                        successVideo: 'video/riddle-3-after.mp4',
+
+                        // Необязательно:
+                        successVideoAutoplay: true,   // по умолчанию true
+                        successVideoLoop: false,      // по умолчанию false
+                        successVideoMuted: true,      // по умолчанию true — иначе iOS не запустит автоплей
+
                         successImageCaption: 'А вот что было дальше.', // опционально
                         successText: 'Точно! Так и не получилось.'       // опционально
+                        
                     },
                     {
                         question: "Какую песню ты поешь в этом видео? (точное название песни)",
                         image: 'img/riddle-4-before.jpg',        // изначальное фото — в вопросе
                         answers: ['Alors On Danse'],
-                        successImage: 'img/riddle-4-before.jpg',  // новое фото — на экране успеха
+                        successVideo: 'video/riddle-4-after.mp4',
+
+                        // Необязательно:
+                        successVideoAutoplay: true,   // по умолчанию true
+                        successVideoLoop: false,      // по умолчанию false
+                        successVideoMuted: true,      // по умолчанию true — иначе iOS не запустит автоплей
                         successImageCaption: 'А вот что было дальше.', // опционально
                         successText: 'Alors on danse\nAlors on danse\nAlors on danse'       // опционально
                     }
@@ -101,7 +121,7 @@
                         type: 'melody',
                         question: 'Что это за трек?',
                         audio: 'audio/Xxxtentacion - HOPE.mp3',
-                        poster: 'img/poster-1.jpg',
+                        poster: 'img/poster-2.jpg',
                         answers: ['HOPE', 'xxxtentacion'],
                         trackName: 'XXXTENTACION - HOPE',
                         // С какой секунды играть отрывок при правильном ответе.
@@ -116,7 +136,7 @@
                         type: 'melody',
                         question: 'Что это за трек?',
                         audio: 'audio/N1nt3nd0 - BYE BYE.mp3',
-                        poster: 'img/poster-1.jpg',
+                        poster: 'img/poster-3.jpg',
                         answers: ['BYE BYE', 'nintendo bye bye', 'n1nt3nd0', 'nintendo - bye bye', 'n1nt3nd0 - bye bye'],
                         trackName: 'Название трека',
                         // С какой секунды играть отрывок при правильном ответе.
@@ -131,7 +151,7 @@
                         type: 'melody',
                         question: 'Что это за трек?',
                         audio: 'audio/Сектор Газа - Туман.mp3',
-                        poster: 'img/poster-1.jpg',
+                        poster: 'img/poster-4.jpg',
                         answers: ['Сектор Газа - Туман', 'туман'],
                         trackName: 'Сектор Газа - Туман',
                         // С какой секунды играть отрывок при правильном ответе.
@@ -233,6 +253,9 @@
     function stopAllAudio() {
         if (currentAudio) { try { currentAudio.pause(); } catch (e) { } currentAudio = null; }
         clearTimeout(currentStopTimer);
+        document.querySelectorAll('video.success-video').forEach(v => {
+            try { v.pause(); } catch (e) { }
+        });
         document.querySelectorAll('.is-playing').forEach(el => el.classList.remove('is-playing'));
     }
 
@@ -417,17 +440,31 @@
     function renderTextSuccess(riddle, hall) {
         const caption = riddle.successImageCaption;
         const text = riddle.successText || hall.successText || 'Ты на шаг ближе.';
+
+        let media = '';
+        if (riddle.successVideo) {
+            const autoplay = riddle.successVideoAutoplay !== false; // default true
+            const loop = riddle.successVideoLoop === true;      // default false
+            const muted = riddle.successVideoMuted !== false;    // default true
+            media = `
+      <video class="success-video"
+             src="${escapeHtml(riddle.successVideo)}"
+             ${riddle.successVideoPoster ? `poster="${escapeHtml(riddle.successVideoPoster)}"` : ''}
+             controls playsinline preload="metadata"
+             ${autoplay ? 'autoplay' : ''}
+             ${loop ? 'loop' : ''}
+             ${muted ? 'muted' : ''}></video>`;
+        } else if (riddle.successImage) {
+            media = `<img class="success-image" src="${escapeHtml(riddle.successImage)}" alt="">`;
+        }
+
         return `
     <div class="screen screen--success">
       <div class="success-card">
         <div class="success-icon" aria-hidden="true">✓</div>
         <h2>Верно!</h2>
-        ${riddle.successImage
-                ? `<img class="success-image" src="${escapeHtml(riddle.successImage)}" alt="">`
-                : ''}
-        ${caption
-                ? `<p class="success-image-caption">${withName(caption)}</p>`
-                : ''}
+        ${media}
+        ${caption ? `<p class="success-image-caption">${withName(caption)}</p>` : ''}
         <p>${withName(text)}</p>
       </div>
       <button class="btn btn--primary" data-action="continue">Далее</button>
@@ -653,7 +690,7 @@
     function copyToClipboard(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(
-                () => showToast('Промокод скопирован'),
+                () => showToast('Сертификат скопирован'),
                 () => fallbackCopy(text)
             );
         } else fallbackCopy(text);
@@ -666,7 +703,7 @@
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        try { document.execCommand('copy'); showToast('Промокод скопирован'); }
+        try { document.execCommand('copy'); showToast('Сертификат скопирован'); }
         catch (e) { showToast('Не удалось скопировать. Выдели вручную.'); }
         document.body.removeChild(ta);
     }
